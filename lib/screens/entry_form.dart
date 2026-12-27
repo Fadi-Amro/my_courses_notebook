@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 import '../data/notebook_store.dart';
 import '../models.dart';
 import '../ui/common.dart';
+import '../ui/remote_image.dart';
 import '../ui/theme.dart';
 
 class EntryForm extends StatefulWidget {
@@ -27,6 +28,8 @@ class _EntryFormState extends State<EntryForm> {
   late bool bookmarked = widget.entry?.isBookmarked ?? false;
   late DateTime? date = widget.entry?.eventDate;
   Uint8List? photo;
+  late String? remotePath = widget.entry?.imagePath;
+  bool get hasPhoto => photo != null || remotePath != null;
   bool saving = false, picking = false, showDateError = false;
 
   @override
@@ -68,7 +71,7 @@ class _EntryFormState extends State<EntryForm> {
         return;
       }
       final bytes = await file.readAsBytes();
-      // Reject unreadable files before saving them in the local notebook.
+      // Reject unreadable files before saving them.
       final codec = await ui.instantiateImageCodec(bytes, targetWidth: 120);
       try {
         final frame = await codec.getNextFrame();
@@ -76,7 +79,12 @@ class _EntryFormState extends State<EntryForm> {
       } finally {
         codec.dispose();
       }
-      if (mounted) setState(() => photo = bytes);
+      if (mounted) {
+        setState(() {
+        photo = bytes;
+        remotePath = null;
+      });
+      }
     } catch (_) {
       if (mounted) {
         message(context, 'Unable to open that image. Try a JPG or PNG.');
@@ -102,6 +110,7 @@ class _EntryFormState extends State<EntryForm> {
       isBookmarked: bookmarked,
       createdAt: widget.entry?.createdAt ?? DateTime.now(),
       imageBase64: photo == null ? null : base64Encode(photo!),
+      imagePath: remotePath,
     );
     setState(() => saving = true);
     final ok = await saveChange(context, () => store.saveEntry(entry));
@@ -247,6 +256,14 @@ class _EntryFormState extends State<EntryForm> {
                         semanticLabel: 'Selected image',
                       ),
                     ),
+                  if (photo == null && remotePath != null)
+                    RemoteImage(
+                      path: remotePath!,
+                      builder: (bytes) => ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: Image.memory(bytes, height: 175, fit: BoxFit.contain),
+                      ),
+                    ),
                   Wrap(
                     spacing: 10,
                     crossAxisAlignment: WrapCrossAlignment.center,
@@ -257,16 +274,19 @@ class _EntryFormState extends State<EntryForm> {
                         label: Text(
                           picking
                               ? 'Opening…'
-                              : photo == null
+                              : !hasPhoto
                               ? 'Attach image'
                               : 'Change image',
                         ),
                       ),
-                      if (photo == null)
+                      if (!hasPhoto)
                         const Text('Up to 2 MB', style: metaStyle)
                       else
                         TextButton(
-                          onPressed: () => setState(() => photo = null),
+                          onPressed: () => setState(() {
+                            photo = null;
+                            remotePath = null;
+                          }),
                           child: const Text('Remove image'),
                         ),
                     ],

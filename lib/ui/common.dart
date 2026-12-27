@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../data/notebook_store.dart';
+
 import '../models.dart';
 import 'theme.dart';
 
@@ -21,13 +23,20 @@ Future<bool> saveChange(
   Future<void> Function() action,
 ) async {
   try {
+    // Read the scope before awaiting; a successful logout may remove this route.
+    final store = NotebookScope.of(context);
     await action();
+    final notice = store.takeNotice();
+    if (notice != null && context.mounted) message(context, notice);
     return true;
+  } on FormatException catch (error) {
+    if (context.mounted) message(context, error.message);
+    return false;
   } catch (_) {
     if (context.mounted) {
       message(
         context,
-        'Could not save on this device. Check available space and try again.',
+        'Could not complete the operation. Check your connection and try again.',
       );
     }
     return false;

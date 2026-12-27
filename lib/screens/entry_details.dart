@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -7,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/notebook_store.dart';
 import '../models.dart';
 import '../ui/common.dart';
+import '../ui/remote_image.dart';
 import '../ui/entry_widgets.dart';
 import '../ui/theme.dart';
 import 'entry_form.dart';
@@ -175,46 +177,12 @@ class EntryDetails extends StatelessWidget {
                     ),
                   ),
                 ),
-              if (photo != null) ...[
+              if (entry.imagePath != null) ...[
                 const SizedBox(height: 20),
-                InkWell(
-                  onTap: () => showDialog<void>(
-                    context: context,
-                    builder: (context) => Dialog.fullscreen(
-                      backgroundColor: Colors.black,
-                      child: SafeArea(
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            InteractiveViewer(
-                              maxScale: 5,
-                              child: Image.memory(photo, fit: BoxFit.contain),
-                            ),
-                            Align(
-                              alignment: Alignment.topRight,
-                              child: IconButton.filled(
-                                tooltip: 'Close image',
-                                onPressed: () => Navigator.pop(context),
-                                icon: const Icon(Icons.close),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(15),
-                    child: Image.memory(
-                      photo,
-                      fit: BoxFit.contain,
-                      semanticLabel: 'Open attached image',
-                      cacheWidth: 960,
-                      errorBuilder: (_, error, stack) =>
-                          const Text('This image could not be displayed.'),
-                    ),
-                  ),
-                ),
+                RemoteImage(path: entry.imagePath!, builder: (bytes) => attachment(context, bytes)),
+              ] else if (photo != null) ...[
+                const SizedBox(height: 20),
+                attachment(context, photo),
               ],
             ],
           ),
@@ -222,4 +190,44 @@ class EntryDetails extends StatelessWidget {
       ),
     );
   }
+
+  Widget attachment(BuildContext context, Uint8List photo) => InkWell(
+      onTap: () => showDialog<void>(
+        context: context,
+        builder: (context) => Dialog.fullscreen(
+          backgroundColor: Colors.black,
+          child: SafeArea(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                InteractiveViewer(
+                  maxScale: 5,
+                  child: Image.memory(photo, fit: BoxFit.contain),
+                ),
+                Align(
+                  alignment: Alignment.topRight,
+                  child: IconButton.filled(
+                    tooltip: 'Close image',
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(15),
+        child: Image.memory(
+          photo,
+          fit: BoxFit.contain,
+          semanticLabel: 'Open attached image',
+          cacheWidth: 960,
+          errorBuilder: (_, error, stack) =>
+              const Text('This image could not be displayed.'),
+        ),
+      ),
+    );
+
 }

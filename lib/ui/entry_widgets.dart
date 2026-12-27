@@ -138,7 +138,7 @@ class EntryTile extends StatelessWidget {
                       style: metaStyle.copyWith(fontSize: 12.5),
                     ),
                     if (!calendar &&
-                        (entry.eventDate != null || entry.imageBase64 != null))
+                        (entry.eventDate != null || entry.hasImage))
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
                         child: Wrap(
@@ -156,7 +156,7 @@ class EntryTile extends StatelessWidget {
                                 style: metaStyle.copyWith(color: pine),
                               ),
                             ],
-                            if (entry.imageBase64 != null)
+                            if (entry.hasImage)
                               const Icon(
                                 Icons.image_outlined,
                                 semanticLabel: 'Image attached',

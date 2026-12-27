@@ -24,7 +24,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final book = NotebookScope.of(context).notebook;
+    final store = NotebookScope.of(context);
+    final book = store.notebook;
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -45,6 +46,12 @@ class _HomeScreenState extends State<HomeScreen> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    if (store.isCloud)
+                      IconButton(
+                        tooltip: 'Refresh notebook',
+                        onPressed: () => saveChange(context, store.refresh),
+                        icon: const Icon(Icons.refresh),
+                      ),
                     IconButton(
                       tooltip: 'Profile',
                       onPressed: () =>

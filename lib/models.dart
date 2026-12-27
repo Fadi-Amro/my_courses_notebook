@@ -1,3 +1,5 @@
+import 'package:uuid/uuid.dart';
+
 enum EntryType {
   lecture('Lecture note'),
   date('Important date'),
@@ -9,7 +11,7 @@ enum EntryType {
   final String label;
 }
 
-String newId() => DateTime.now().microsecondsSinceEpoch.toString();
+String newId() => const Uuid().v4();
 
 // Event dates represent calendar days. Creation times represent instants.
 DateTime dayOnly(DateTime date) => DateTime(date.year, date.month, date.day);
@@ -64,6 +66,9 @@ class NotebookEntry {
   final DateTime? eventDate;
   final bool isBookmarked;
   final String? imageBase64;
+  final String? imagePath;
+
+  bool get hasImage => imageBase64 != null || imagePath != null;
 
   const NotebookEntry({
     required this.id,
@@ -75,6 +80,7 @@ class NotebookEntry {
     this.eventDate,
     this.isBookmarked = false,
     this.imageBase64,
+    this.imagePath,
   });
 
   NotebookEntry toggleBookmark() => NotebookEntry(
@@ -87,6 +93,7 @@ class NotebookEntry {
     eventDate: eventDate,
     isBookmarked: !isBookmarked,
     imageBase64: imageBase64,
+    imagePath: imagePath,
   );
 
   Map<String, dynamic> toJson() => {
@@ -99,6 +106,14 @@ class NotebookEntry {
     'event_date': eventDate?.toIso8601String().split('T').first,
     'is_bookmarked': isBookmarked,
     'image': imageBase64,
+    if (imagePath != null) 'image_path': imagePath,
+  };
+
+  /// Database JSON contains a private Storage object path, never Base64.
+  Map<String, dynamic> toDatabaseJson(String userId, String? path) => {
+    ...(toJson()..remove('image')),
+    'user_id': userId,
+    'image_path': path,
   };
 
   factory NotebookEntry.fromJson(Map<String, dynamic> json) => NotebookEntry(
@@ -113,6 +128,7 @@ class NotebookEntry {
         : DateTime.parse(json['event_date']),
     isBookmarked: json['is_bookmarked'],
     imageBase64: json['image'],
+    imagePath: json['image_path'],
   );
 }
 

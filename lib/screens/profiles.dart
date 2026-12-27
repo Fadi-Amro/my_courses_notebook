@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/notebook_store.dart';
 import '../data/sample_notebook.dart';
@@ -91,12 +92,13 @@ class ProfileScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Local profile', style: sectionStyle),
+                    Text(store.isCloud ? 'Cloud notebook' : 'Local profile', style: sectionStyle),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Your notebooks are saved only on this device. Anyone using it can open a profile with its email. Use sample data only.',
+                    Text(store.isCloud
+                        ? 'Your courses and entries are saved securely in Supabase. Sign in on another device to access your own notebook.'
+                        : 'Your notebooks are saved only on this device. Anyone using it can open a profile with its email. Use sample data only.',
                     ),
-                    if (book.email == demoEmail) ...[
+                    if (!store.isCloud && book.email == demoEmail) ...[
                       const SizedBox(height: 12),
                       const Text(
                         'These courses and dates are examples. Log out and create a profile to start with an empty notebook.',
@@ -130,12 +132,14 @@ class _LoginScreenState extends State<LoginScreen> {
   final form = GlobalKey<FormState>();
   final email = TextEditingController();
   final name = TextEditingController();
+  final password = TextEditingController();
   bool creating = false, saving = false;
 
   @override
   void dispose() {
     email.dispose();
     name.dispose();
+    password.dispose();
     super.dispose();
   }
 
@@ -147,15 +151,17 @@ class _LoginScreenState extends State<LoginScreen> {
       if (demo) {
         await store.signIn(demoEmail);
       } else if (creating) {
-        await store.register(name.text, email.text);
+        await store.register(name.text, email.text, password.text);
       } else {
-        await store.signIn(email.text);
+        await store.signIn(email.text, password.text);
       }
+    } on AuthException catch (e) {
+      if (mounted) message(context, e.message);
     } on FormatException catch (e) {
       if (mounted) message(context, e.message);
     } catch (_) {
       if (mounted) {
-        message(context, 'Could not open this profile. Please try again.');
+        message(context, 'Could not open your notebook. Check your connection and try again.');
       }
     } finally {
       if (mounted) setState(() => saving = false);
@@ -164,6 +170,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final cloud = NotebookScope.of(context).isCloud;
     return Scaffold(
       body: SafeArea(
         child: PageWidth(
@@ -180,12 +187,12 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 34),
               Text(
-                creating ? 'Create a profile' : 'Welcome back',
+                creating ? (cloud ? 'Create an account' : 'Create a profile') : 'Welcome back',
                 style: titleStyle,
               ),
               const SizedBox(height: 9),
               Text(
-                'This local demo uses an email to select a notebook. No password or verification is needed.',
+                cloud ? 'Sign in to access your private courses and notes.' : 'This local demo uses an email to select a notebook. No password or verification is needed.',
                 style: metaStyle.copyWith(fontSize: 15),
               ),
               const SizedBox(height: 8),
@@ -227,9 +234,25 @@ class _LoginScreenState extends State<LoginScreen> {
                         return null;
                       },
                     ),
+                    if (cloud) ...[
+                      const FormLabel('Password'),
+                      TextFormField(
+                        key: const ValueKey('profile-password'),
+                        controller: password,
+                        obscureText: true,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        decoration: const InputDecoration(hintText: 'Your password'),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) return 'Enter a password.';
+                          if (creating && value.length < 8) return 'Use at least 8 characters.';
+                          return null;
+                        },
+                      ),
+                    ],
                     const SizedBox(height: 22),
                     SubmitButton(
-                      text: creating ? 'Create profile' : 'Log in',
+                      text: creating ? (cloud ? 'Create account' : 'Create profile') : 'Log in',
                       saving: saving,
                       onPressed: submit,
                     ),
@@ -245,16 +268,18 @@ class _LoginScreenState extends State<LoginScreen> {
                         setState(() => creating = !creating);
                       },
                 child: Text(
-                  creating ? 'Back to login' : 'Create a local profile',
+                  creating ? 'Back to login' : (cloud ? 'Create an account' : 'Create a local profile'),
                 ),
               ),
-              const SizedBox(height: 18),
-              const Divider(),
-              const SizedBox(height: 18),
-              OutlinedButton(
-                onPressed: saving ? null : () => submit(demo: true),
-                child: const Text('Open demo notebook'),
-              ),
+              if (!cloud) ...[
+                const SizedBox(height: 18),
+                const Divider(),
+                const SizedBox(height: 18),
+                OutlinedButton(
+                  onPressed: saving ? null : () => submit(demo: true),
+                  child: const Text('Open demo notebook'),
+                ),
+              ],
             ],
           ),
         ),
