@@ -11,6 +11,7 @@ import '../ui/common.dart';
 import '../ui/remote_image.dart';
 import '../ui/entry_widgets.dart';
 import '../ui/theme.dart';
+import 'ai_note_review.dart';
 import 'entry_form.dart';
 
 class EntryDetails extends StatelessWidget {
@@ -164,6 +165,52 @@ class EntryDetails extends StatelessWidget {
                 entry.content,
                 style: const TextStyle(fontSize: 17, height: 1.6, color: ink),
               ),
+
+              if (NotebookScope.of(context).isCloud) ...[
+                const SizedBox(height: 24),
+                const Divider(),
+                const SizedBox(height: 12),
+
+                const Row(
+                  children: [
+                    Icon(Icons.auto_awesome, color: pine),
+                    SizedBox(width: 8),
+                    Text(
+                      'AI Tools',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: pine,
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 12),
+
+                FilledButton.icon(
+                  onPressed: () => openScreen(
+                    context,
+                    AiNoteReviewScreen(entry: entry, action: 'summarize'),
+                  ),
+                  icon: const Icon(Icons.summarize_outlined),
+                  label: const Text('Summarize with AI'),
+                ),
+
+                const SizedBox(height: 10),
+
+                OutlinedButton.icon(
+                  onPressed: () => openScreen(
+                    context,
+                    AiNoteReviewScreen(entry: entry, action: 'organize'),
+                  ),
+                  icon: const Icon(Icons.format_list_bulleted),
+                  label: const Text('Organize with AI'),
+                ),
+
+                const SizedBox(height: 16),
+              ],
+
               for (final link in links)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
@@ -179,7 +226,10 @@ class EntryDetails extends StatelessWidget {
                 ),
               if (entry.imagePath != null) ...[
                 const SizedBox(height: 20),
-                RemoteImage(path: entry.imagePath!, builder: (bytes) => attachment(context, bytes)),
+                RemoteImage(
+                  path: entry.imagePath!,
+                  builder: (bytes) => attachment(context, bytes),
+                ),
               ] else if (photo != null) ...[
                 const SizedBox(height: 20),
                 attachment(context, photo),
@@ -192,42 +242,41 @@ class EntryDetails extends StatelessWidget {
   }
 
   Widget attachment(BuildContext context, Uint8List photo) => InkWell(
-      onTap: () => showDialog<void>(
-        context: context,
-        builder: (context) => Dialog.fullscreen(
-          backgroundColor: Colors.black,
-          child: SafeArea(
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                InteractiveViewer(
-                  maxScale: 5,
-                  child: Image.memory(photo, fit: BoxFit.contain),
+    onTap: () => showDialog<void>(
+      context: context,
+      builder: (context) => Dialog.fullscreen(
+        backgroundColor: Colors.black,
+        child: SafeArea(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              InteractiveViewer(
+                maxScale: 5,
+                child: Image.memory(photo, fit: BoxFit.contain),
+              ),
+              Align(
+                alignment: Alignment.topRight,
+                child: IconButton.filled(
+                  tooltip: 'Close image',
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close),
                 ),
-                Align(
-                  alignment: Alignment.topRight,
-                  child: IconButton.filled(
-                    tooltip: 'Close image',
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(15),
-        child: Image.memory(
-          photo,
-          fit: BoxFit.contain,
-          semanticLabel: 'Open attached image',
-          cacheWidth: 960,
-          errorBuilder: (_, error, stack) =>
-              const Text('This image could not be displayed.'),
-        ),
+    ),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(15),
+      child: Image.memory(
+        photo,
+        fit: BoxFit.contain,
+        semanticLabel: 'Open attached image',
+        cacheWidth: 960,
+        errorBuilder: (_, error, stack) =>
+            const Text('This image could not be displayed.'),
       ),
-    );
-
+    ),
+  );
 }

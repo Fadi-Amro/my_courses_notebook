@@ -5,6 +5,7 @@ import '../models.dart';
 import '../ui/common.dart';
 import '../ui/entry_widgets.dart';
 import '../ui/theme.dart';
+import 'ai_assistant.dart';
 import 'course_form.dart';
 import 'entry_details.dart';
 import 'entry_form.dart';
@@ -76,7 +77,22 @@ class _CourseNotebookScreenState extends State<CourseNotebookScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _CourseHeader(course: course),
+
+                    if (NotebookScope.of(context).isCloud) ...[
+                      const SizedBox(height: 16),
+
+                      FilledButton.icon(
+                        onPressed: () => openScreen(
+                          context,
+                          AiAssistantScreen(courseId: course.id),
+                        ),
+                        icon: const Icon(Icons.auto_awesome),
+                        label: const Text('Notebook AI Assistant'),
+                      ),
+                    ],
+
                     const SizedBox(height: 23),
+
                     SectionHeading(
                       title: 'Entries',
                       action: 'Add entry',
