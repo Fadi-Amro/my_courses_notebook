@@ -46,3 +46,6 @@ app.*.map.json
 
 # Local Supabase build-time configuration
 supabase.local.json
+# Local environment secrets
+.env
+.env.*
